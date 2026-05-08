@@ -1,12 +1,9 @@
 package com.example;
 
-import org.openqa.selenium.By;
-import org.openqa.selenium.JavascriptExecutor;
-import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.WebElement;
-import org.openqa.selenium.WindowType;
+import org.openqa.selenium.*;
 import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.firefox.FirefoxOptions;
+import org.openqa.selenium.support.ui.*;
 
 import java.time.Duration;
 
@@ -14,77 +11,60 @@ public class App {
 
     public static void main(String[] args) {
 
-        // ✅ IMPORTANT: Set correct geckodriver path
-        System.setProperty("webdriver.gecko.driver", "/usr/local/bin/geckodriver");
-
-        // ✅ Headless mode (recommended in VM, remove if you want UI)
+        // ✅ Headless Firefox (MANDATORY for Jenkins)
         FirefoxOptions options = new FirefoxOptions();
-        //options.addArguments("--headless");
+        options.addArguments("--headless");
 
         WebDriver driver = new FirefoxDriver(options);
+        driver.manage().window().setSize(new Dimension(1920,1080));
 
-        try {
-            driver.manage().window().maximize();
-            driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(10));
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
 
-            // ---------------- TAB 1 ----------------
-            driver.get("https://www.saucedemo.com/");
+        // -------- Saucedemo --------
+        driver.get("https://www.saucedemo.com/");
 
-            driver.findElement(By.id("user-name")).sendKeys("standard_user");
-            driver.findElement(By.id("password")).sendKeys("secret_sauce");
-            driver.findElement(By.id("login-button")).click();
+        wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("user-name"))).sendKeys("standard_user");
+        driver.findElement(By.id("password")).sendKeys("secret_sauce");
+        driver.findElement(By.id("login-button")).click();
 
-            System.out.println("SauceDemo login success");
+        System.out.println("SauceDemo login successful");
 
-            Thread.sleep(3000);
+        // -------- New Tab --------
+        driver.switchTo().newWindow(WindowType.TAB);
 
-            // ---------------- TAB 2 ----------------
-            driver.switchTo().newWindow(WindowType.TAB);
+        // -------- Automation Exercise --------
+        driver.get("https://automationexercise.com/products");
 
-            driver.get("https://practicetestautomation.com/practice-test-login/");
+        wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("search_product"))).sendKeys("Men Tshirt");
+        driver.findElement(By.id("submit_search")).click();
 
-            driver.findElement(By.id("username")).sendKeys("student");
-            driver.findElement(By.id("password")).sendKeys("Password123");
-            driver.findElement(By.id("submit")).click();
+        WebElement product = wait.until(
+                ExpectedConditions.elementToBeClickable(By.cssSelector("a[data-product-id='2']"))
+        );
 
-            System.out.println("Practice Test login success");
+        ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", product);
+        ((JavascriptExecutor) driver).executeScript("arguments[0].click();", product);
 
-            Thread.sleep(3000);
+        WebElement viewCart = wait.until(
+                ExpectedConditions.elementToBeClickable(By.cssSelector("#cartModal a[href='/view_cart']"))
+        );
 
-            // ---------------- TAB 3 ----------------
-            driver.switchTo().newWindow(WindowType.TAB);
+        ((JavascriptExecutor) driver).executeScript("arguments[0].click();", viewCart);
 
-            driver.get("https://automationexercise.com/");
+        System.out.println("Automation Exercise product added to cart");
 
-            Thread.sleep(3000);
+        // -------- New Tab --------
+        driver.switchTo().newWindow(WindowType.TAB);
 
-            // ✅ Close popup safely
-            try {
-                WebElement popup = driver.findElement(By.xpath("//svg"));
-                popup.click();
-                System.out.println("Ad popup closed");
-            } catch (Exception e) {
-                System.out.println("No popup ad");
-            }
+        // -------- Practice Test Automation --------
+        driver.get("https://practicetestautomation.com/practice-test-login/");
 
-            // ✅ Scroll + click product
-            WebElement product = driver.findElement(By.cssSelector("a[data-product-id='1']"));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("username"))).sendKeys("student");
+        driver.findElement(By.id("password")).sendKeys("Password123");
+        driver.findElement(By.id("submit")).click();
 
-            JavascriptExecutor js = (JavascriptExecutor) driver;
-            js.executeScript("arguments[0].scrollIntoView(true);", product);
+        System.out.println("Practice Test Automation login successful");
 
-            Thread.sleep(1000);
-
-            product.click();
-
-            System.out.println("Product added to cart");
-
-            Thread.sleep(4000);
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        } finally {
-            driver.quit();
-        }
+        driver.quit();
     }
 }
